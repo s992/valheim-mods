@@ -2,10 +2,10 @@
 
 *This changelog is written by Claude, an AI assistant, from the project's commit history.*
 
-## Unreleased
+## 1.2.0
 
 - Added an OtherHammers setting: items listed in it (for example another mod's hammer, such as RTFMB's Caw-nstructor) open the tool menu and can become other tools, like the game's hammer. It applies to each player's own game and isn't enforced by the server.
-- Added an API for other mods (docs/api.md): it tells them which tool a hammer is acting as, so a mod that recognises its tool by name can also recognise the hammer working as that tool. Mods can also register their own hammers through it.
+- Added an API for other mods ([docs/api.md](https://github.com/s992/valheim-mods/blob/main/mods/EverythingsANail/docs/api.md)): it tells them which tool a hammer is acting as, so a mod that recognises its tool by name can also recognise the hammer working as that tool. Mods can also register their own hammers through it.
 - Fixed tool icons with a hammer badge appearing stretched in the hotbar and inventory when the tool's icon was trimmed or not square (seen with RTFMB's Caw-nstructor).
 - The `nail_tools` console command now lists which items work as hammers.
 
