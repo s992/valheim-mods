@@ -43,6 +43,10 @@ i've successfully used the mod with the following mods that interact with tools 
 - [PlantEasily](https://thunderstore.io/c/valheim/p/Advize/PlantEasily/)
 - [OCDheim](https://thunderstore.io/c/valheim/p/javadevils/OCDheim/)
 
+### mod authors
+
+if you would like to be compatible with EverythingsANail (e.g. you want to handle a certain keypress when your prefab is equipped and my mod is impersonating it), please refer to the public api docs [on github](https://github.com/s992/valheim-mods/blob/main/mods/EverythingsANail/docs/api.md).
+
 ## settings
 
 settings are configurable via editing the settings file directly (`BepInEx/config/s992.EverythingsANail.cfg`) or via a [configuration manager](https://thunderstore.io/c/valheim/p/shudnal/ConfigurationManager/).
@@ -68,4 +72,9 @@ OnlyAllow =
 # Setting type: String
 # Default value: 
 Exclude = 
+
+## Comma-separated internal item names of items that work like the hammer: the radial key opens the tool menu while one is equipped, and it can become any available tool. For other mods' hammers (e.g. RTFMB_Cawnstructor). The game's hammer always works. Applies to you only; the server doesn't enforce it.
+# Setting type: String
+# Default value: 
+OtherHammers = 
 ```
