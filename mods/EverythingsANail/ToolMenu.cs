@@ -126,6 +126,13 @@ namespace EverythingsANail
 
         public static ToolInfo CurrentTool() =>
             Impersonation.CurrentTool(ToolSwitcher.EquippedHammer(Player.m_localPlayer));
+
+        // The equipped hammer's own entry, listed first
+        public static List<List<ToolInfo>> AvailableGroups()
+        {
+            Player player = Player.m_localPlayer;
+            return ToolCatalog.AvailableGroups(player, ToolCatalog.Own(ToolSwitcher.EquippedHammer(player)));
+        }
     }
 
     // RadialBase.Open only loads the input settings and resets its state for OpenRadialConfig, so
@@ -151,7 +158,7 @@ namespace EverythingsANail
         {
             ToolInfo current = ToolMenu.CurrentTool();
             var elements = new List<RadialMenuElement>();
-            foreach (List<ToolInfo> group in ToolCatalog.AvailableGroups(Player.m_localPlayer))
+            foreach (List<ToolInfo> group in ToolMenu.AvailableGroups())
             {
                 ToolInfo shown = group.Contains(current) ? current : group[0];
                 RadialMenuElement element = ToolMenu.CreateToolElement(shown, current, group.Count - 1);
@@ -193,7 +200,7 @@ namespace EverythingsANail
         public void InitRadialConfig(RadialBase radial)
         {
             ToolInfo current = ToolMenu.CurrentTool();
-            List<ToolInfo> tools = ToolCatalog.AvailableGroups(Player.m_localPlayer)
+            List<ToolInfo> tools = ToolMenu.AvailableGroups()
                 .FirstOrDefault(group => group[0].Group == m_group) ?? new List<ToolInfo>();
             radial.ConstructRadial(tools.Select(tool => ToolMenu.CreateToolElement(tool, current, 0)).ToList());
         }

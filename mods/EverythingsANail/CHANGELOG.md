@@ -2,6 +2,13 @@
 
 *This changelog is written by Claude, an AI assistant, from the project's commit history.*
 
+## Unreleased
+
+- Added an OtherHammers setting: items listed in it (for example another mod's hammer, such as RTFMB's Caw-nstructor) open the tool menu and can become other tools, like the game's hammer. It applies to each player's own game and isn't enforced by the server.
+- Added an API for other mods (docs/api.md): it tells them which tool a hammer is acting as, so a mod that recognises its tool by name can also recognise the hammer working as that tool. Mods can also register their own hammers through it.
+- Fixed tool icons with a hammer badge appearing stretched in the hotbar and inventory when the tool's icon was trimmed or not square (seen with RTFMB's Caw-nstructor).
+- The `nail_tools` console command now lists which items work as hammers.
+
 ## 1.1.0
 
 - Voxheim support: the hammer working as a hoe now counts as the best hoe the character has carried, instead of a level 1 hoe. Voxheim's higher-level hoe abilities (Carve, Add) unlock as they would with that hoe, with their stamina and durability costs. The upgraded hoe doesn't need to stay in the inventory.

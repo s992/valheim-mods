@@ -18,13 +18,14 @@ namespace EverythingsANail
         {
             // Player.m_localPlayer is still null while the character loads and re-equips its items
             if (!(__instance is Player player) || (Player.m_localPlayer && player != Player.m_localPlayer)) return;
-            if (!Impersonation.IsHammer(item) || __instance.IsItemEquiped(item)) return;
+            if (!Hammers.Is(item) || __instance.IsItemEquiped(item)) return;
             Impersonation.Disguise(player, item);
         }
 
+        // By disguise rather than by hammer, so an item that stopped counting as a hammer is still undone
         private static void Postfix(Humanoid __instance, ItemDrop.ItemData item)
         {
-            if (Impersonation.IsHammer(item) && !__instance.IsItemEquiped(item)) Impersonation.Restore(item);
+            if (Impersonation.IsDisguised(item) && !__instance.IsItemEquiped(item)) Impersonation.Restore(item);
         }
     }
 
@@ -33,7 +34,7 @@ namespace EverythingsANail
     {
         private static void Postfix(Humanoid __instance, ItemDrop.ItemData item)
         {
-            if (Impersonation.IsHammer(item) && !__instance.IsItemEquiped(item)) Impersonation.Restore(item);
+            if (Impersonation.IsDisguised(item) && !__instance.IsItemEquiped(item)) Impersonation.Restore(item);
         }
     }
 
@@ -80,7 +81,7 @@ namespace EverythingsANail
         private static void Postfix(Inventory __instance, List<PieceTable> tables)
         {
             Player player = Player.m_localPlayer;
-            if (!player || __instance != player.GetInventory() || !__instance.GetAllItems().Any(Impersonation.IsHammer)) return;
+            if (!player || __instance != player.GetInventory() || !__instance.GetAllItems().Any(Hammers.Is)) return;
             foreach (ToolInfo tool in ToolCatalog.All)
             {
                 PieceTable table = tool.Shared.m_buildPieces;

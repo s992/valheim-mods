@@ -20,6 +20,8 @@ namespace EverythingsANail
             terminal.AddString($"Rules from {source}: categories {rules.Categories}" +
                                (rules.OnlyAllow.Count > 0 ? $", only allow {Rules.FormatList(rules.OnlyAllow)} (categories ignored)" : "") +
                                (rules.Exclude.Count > 0 ? $", exclude {Rules.FormatList(rules.Exclude)}" : ""));
+            terminal.AddString($"Hammers: {Rules.FormatList(new[] { ToolCatalog.HammerPrefab }.Concat(Hammers.Configured))}" +
+                               (Hammers.Registered.Count > 0 ? $", registered by mods: {Rules.FormatList(Hammers.Registered)}" : ""));
             foreach (ToolInfo tool in ToolCatalog.All.OrderBy(tool => tool.Category).ThenBy(tool => tool.Group).ThenByDescending(tool => tool.Rank))
             {
                 bool allowed = ToolCatalog.IsAllowed(tool);

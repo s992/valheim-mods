@@ -42,8 +42,9 @@ namespace EverythingsANail
         public static ConfigEntry<ToolCategories> Categories;
         public static ConfigEntry<string> OnlyAllow;
         public static ConfigEntry<string> Exclude;
+        public static ConfigEntry<string> OtherHammers;
 
-        // Raised when the rules in force change: a local edit or new values from the server
+        // Raised when the rules in force change (a local edit or new values from the server), or which items are hammers
         public static event Action RulesChanged;
 
         private static Rules s_local;
@@ -64,9 +65,21 @@ namespace EverythingsANail
             Exclude = config.Bind("Tools", "Exclude", "",
                 "Comma-separated internal item names that are never available, even if their category is enabled." + enforced);
 
+            OtherHammers = config.Bind("Tools", "OtherHammers", "",
+                "Comma-separated internal item names of items that work like the hammer: the radial key opens the " +
+                "tool menu while one is equipped, and it can become any available tool. For other mods' hammers " +
+                "(e.g. RTFMB_Cawnstructor). The game's hammer always works. Applies to you only; the server doesn't " +
+                "enforce it.");
+
             Categories.SettingChanged += (_, __) => OnLocalChanged();
             OnlyAllow.SettingChanged += (_, __) => OnLocalChanged();
             Exclude.SettingChanged += (_, __) => OnLocalChanged();
+            // Local only, so nothing to broadcast; an equipped item that no longer counts is turned back into itself
+            OtherHammers.SettingChanged += (_, __) =>
+            {
+                Hammers.OnSettingChanged();
+                NotifyRulesChanged();
+            };
         }
 
         public static Rules Local
