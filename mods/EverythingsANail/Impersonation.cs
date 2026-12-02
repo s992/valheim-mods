@@ -16,27 +16,30 @@ namespace EverythingsANail
 
         private static readonly MethodInfo s_memberwiseClone = AccessTools.Method(typeof(object), "MemberwiseClone");
 
-        // Disguises by tool prefab, per ObjectDB (the game's prefabs are recreated per world)
-        private static readonly Dictionary<string, ItemDrop.ItemData.SharedData> s_disguises = new Dictionary<string, ItemDrop.ItemData.SharedData>();
+        // Disguises by hammer and tool prefab, per ObjectDB (the game's prefabs are recreated per world). Each kind of
+        // hammer gets its own: durability, weight and the corner badge come from the hammer.
+        private static readonly Dictionary<(string Hammer, string Tool), ItemDrop.ItemData.SharedData> s_disguises =
+            new Dictionary<(string Hammer, string Tool), ItemDrop.ItemData.SharedData>();
         private static ObjectDB s_disguisesDb;
         // Every disguise ever made, so items still wearing an old one are recognised
         private static readonly Dictionary<ItemDrop.ItemData.SharedData, ToolInfo> s_toolOf = new Dictionary<ItemDrop.ItemData.SharedData, ToolInfo>();
-
-        public static bool IsHammer(ItemDrop.ItemData item) =>
-            item?.m_dropPrefab != null && item.m_dropPrefab.name == ToolCatalog.HammerPrefab;
 
         public static bool IsDisguised(ItemDrop.ItemData item) => item?.m_shared != null && s_toolOf.ContainsKey(item.m_shared);
 
         // The tool the hammer is acting as right now (the hammer itself when not disguised)
         public static ToolInfo CurrentTool(ItemDrop.ItemData hammer) =>
-            hammer?.m_shared != null && s_toolOf.TryGetValue(hammer.m_shared, out ToolInfo tool) ? tool : ToolCatalog.Hammer;
+            hammer?.m_shared != null && s_toolOf.TryGetValue(hammer.m_shared, out ToolInfo tool) ? tool : ToolCatalog.Own(hammer);
+
+        // Whether a tool is the hammer's own self (picking it means "stop acting as another tool")
+        public static bool IsOwn(ItemDrop.ItemData hammer, ToolInfo tool) =>
+            tool != null && hammer?.m_dropPrefab != null && tool.Prefab == hammer.m_dropPrefab.name;
 
         public static string StoredTool(ItemDrop.ItemData hammer) =>
             hammer.m_customData.TryGetValue(ToolKey, out string prefab) ? prefab : null;
 
         public static void SetStoredTool(ItemDrop.ItemData hammer, ToolInfo tool)
         {
-            if (tool == null || tool.IsHammer) hammer.m_customData.Remove(ToolKey);
+            if (tool == null || IsOwn(hammer, tool)) hammer.m_customData.Remove(ToolKey);
             else hammer.m_customData[ToolKey] = tool.Prefab;
         }
 
@@ -45,7 +48,7 @@ namespace EverythingsANail
         {
             Restore(hammer);
             ToolInfo tool = ToolCatalog.Get(StoredTool(hammer));
-            if (tool == null || tool.IsHammer || !ToolCatalog.IsAvailable(player, tool)) return;
+            if (tool == null || IsOwn(hammer, tool) || !ToolCatalog.IsAvailable(player, tool)) return;
             hammer.m_shared = GetDisguise(tool, hammer);
         }
 
@@ -63,7 +66,8 @@ namespace EverythingsANail
                 s_disguises.Clear();
                 s_disguisesDb = ObjectDB.instance;
             }
-            if (s_disguises.TryGetValue(tool.Prefab, out ItemDrop.ItemData.SharedData disguise)) return disguise;
+            (string, string) key = (hammer.m_dropPrefab.name, tool.Prefab);
+            if (s_disguises.TryGetValue(key, out ItemDrop.ItemData.SharedData disguise)) return disguise;
 
             ItemDrop.ItemData.SharedData real = hammer.m_dropPrefab.GetComponent<ItemDrop>().m_itemData.m_shared;
             // Shallow copy: attacks and other shared objects are the tool's own and must not be modified
@@ -86,7 +90,7 @@ namespace EverythingsANail
             Sprite badged = IconBadge.Compose(tool.Icon, hammerIcon);
             disguise.m_icons = new[] { badged ? badged : hammerIcon };
 
-            s_disguises[tool.Prefab] = disguise;
+            s_disguises[key] = disguise;
             s_toolOf[disguise] = tool;
             return disguise;
         }

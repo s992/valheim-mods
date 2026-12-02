@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using EverythingsANail;
+using UnityEngine;
 using Xunit;
 
 namespace ValheimMods.Tests
@@ -262,6 +265,96 @@ namespace ValheimMods.Tests
             Assert.Equal(0, ToolLevels.Get(data, "Hoe"));
             Assert.True(ToolLevels.Remember(data, "Hoe", 2));
             Assert.Equal(2, ToolLevels.Get(data, "Hoe"));
+        }
+    }
+
+    public class EverythingsANailHammersTests
+    {
+        private static readonly string[] s_none = Array.Empty<string>();
+
+        [Fact]
+        public void GameHammer_AlwaysCounts()
+        {
+            Assert.True(Hammers.IsHammerPrefab(ToolCatalog.HammerPrefab, s_none, s_none));
+        }
+
+        [Fact]
+        public void ConfiguredAndRegisteredNames_Count_IgnoringCase()
+        {
+            var configured = Rules.ParseList("RTFMB_Cawnstructor");
+            var registered = new[] { "OtherModHammer" };
+
+            Assert.True(Hammers.IsHammerPrefab("rtfmb_cawnstructor", configured, s_none));
+            Assert.True(Hammers.IsHammerPrefab("othermodhammer", s_none, registered));
+            Assert.False(Hammers.IsHammerPrefab("Hoe", configured, registered));
+        }
+
+        [Fact]
+        public void BlankNames_DontCount()
+        {
+            Assert.False(Hammers.IsHammerPrefab(null, s_none, s_none));
+            Assert.False(Hammers.IsHammerPrefab(" ", Rules.ParseList(" "), new[] { " " }));
+            Assert.False(Hammers.Register("  "));
+        }
+
+        [Fact]
+        public void Register_TrimsAndReportsNewNames()
+        {
+            Assert.True(Hammers.Register(" HammersTests_Registered "));
+            Assert.False(Hammers.Register("hammerstests_registered"));
+            Assert.Contains("HammersTests_Registered", Hammers.Registered);
+        }
+    }
+
+    // Other mods call the Api by reflection: a changed name or signature breaks them without a build error anywhere.
+    // Members may be added (bump Version), never changed or removed.
+    public class EverythingsANailApiTests
+    {
+        private static void AssertMethod(string name, Type returns, params Type[] parameters)
+        {
+            MethodInfo method = typeof(Api).GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, parameters, null);
+            Assert.NotNull(method);
+            Assert.Equal(returns, method.ReturnType);
+        }
+
+        [Fact]
+        public void PublicSurface_IsUnchanged()
+        {
+            Assert.True(typeof(Api).IsPublic);
+            Assert.Equal("EverythingsANail.Api", typeof(Api).FullName);
+            FieldInfo version = typeof(Api).GetField("Version", BindingFlags.Public | BindingFlags.Static);
+            Assert.NotNull(version);
+            Assert.True((int)version.GetRawConstantValue() >= 1);
+            AssertMethod("ActingAs", typeof(string), typeof(ItemDrop.ItemData));
+            AssertMethod("IsHammer", typeof(bool), typeof(string));
+            AssertMethod("RegisterHammer", typeof(void), typeof(string));
+        }
+
+        [Fact]
+        public void ActingAs_IsNullForItemsThatArentActingAsATool()
+        {
+            Assert.Null(Api.ActingAs(null));
+            Assert.Null(Api.ActingAs(new ItemDrop.ItemData()));
+        }
+
+        [Fact]
+        public void IsHammer_KnowsTheGameHammer()
+        {
+            Assert.True(Api.IsHammer("Hammer"));
+            Assert.False(Api.IsHammer("Hoe"));
+        }
+    }
+
+    public class EverythingsANailIconBadgeTests
+    {
+        [Fact]
+        public void Fit_KeepsProportions_AndCentres()
+        {
+            Rect tall = IconBadge.Fit(new Vector2(64, 128), new Rect(0, 0, 128, 128));
+            Assert.Equal(new Rect(32, 0, 64, 128), tall);
+
+            Rect square = IconBadge.Fit(new Vector2(256, 256), new Rect(64, 64, 64, 64));
+            Assert.Equal(new Rect(64, 64, 64, 64), square);
         }
     }
 }

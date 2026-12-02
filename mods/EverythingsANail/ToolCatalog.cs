@@ -15,6 +15,7 @@ namespace EverythingsANail
         // Higher is better within a group
         public float Rank;
 
+        // The game's hammer (always allowed and known). Other items can work like it too (Hammers).
         public bool IsHammer => Prefab == ToolCatalog.HammerPrefab;
         public string DisplayName => Localization.instance.Localize(Shared.m_name);
         public Sprite Icon => Shared.m_icons != null && Shared.m_icons.Length > 0 ? Shared.m_icons[0] : null;
@@ -29,6 +30,8 @@ namespace EverythingsANail
         private static int s_itemCount;
         private static List<ToolInfo> s_tools = new List<ToolInfo>();
         private static Dictionary<string, ToolInfo> s_byPrefab = new Dictionary<string, ToolInfo>();
+        // Entries for hammers the catalog doesn't see as tools (OtherHammers can name any item)
+        private static Dictionary<string, ToolInfo> s_ownOnly = new Dictionary<string, ToolInfo>();
 
         public static IReadOnlyList<ToolInfo> All
         {
@@ -47,6 +50,22 @@ namespace EverythingsANail
 
         public static ToolInfo Hammer => Get(HammerPrefab);
 
+        // What a hammer is when it isn't acting as another tool: its own entry
+        public static ToolInfo Own(ItemDrop.ItemData hammer)
+        {
+            GameObject prefab = hammer?.m_dropPrefab;
+            if (!prefab) return Hammer;
+            ToolInfo tool = Get(prefab.name);
+            if (tool != null) return tool;
+            if (s_ownOnly.TryGetValue(prefab.name, out tool)) return tool;
+            ItemDrop drop = prefab.GetComponent<ItemDrop>();
+            ItemDrop.ItemData.SharedData shared = drop ? drop.m_itemData?.m_shared : null;
+            if (shared == null) return Hammer;
+            tool = new ToolInfo { Prefab = prefab.name, Shared = shared, Category = ToolCategories.None, Group = prefab.name };
+            s_ownOnly[prefab.name] = tool;
+            return tool;
+        }
+
         public static bool IsAllowed(ToolInfo tool) => IsAllowed(tool, Settings.Active);
 
         public static bool IsAllowed(ToolInfo tool, Rules rules)
@@ -63,16 +82,20 @@ namespace EverythingsANail
 
         public static bool IsAvailable(Player player, ToolInfo tool) => IsAllowed(tool) && IsUnlocked(player, tool);
 
-        // Available tools in menu order: hammer, other build tools, then the other categories,
-        // each group best first
-        public static List<List<ToolInfo>> AvailableGroups(Player player) =>
-            All.Where(tool => IsAvailable(player, tool))
+        // Available tools in menu order: the held hammer itself (always offered, so there's a way back), the
+        // build tools, then the other categories, each group best first
+        public static List<List<ToolInfo>> AvailableGroups(Player player, ToolInfo own)
+        {
+            IEnumerable<ToolInfo> tools = All.Where(tool => tool == own || IsAvailable(player, tool));
+            if (own != null && !All.Contains(own)) tools = tools.Append(own);
+            return tools
                 .GroupBy(tool => tool.Group)
                 .Select(group => group.OrderByDescending(tool => tool.Rank).ThenBy(tool => tool.DisplayName).ToList())
-                .OrderBy(group => group[0].IsHammer ? 0 : 1)
+                .OrderBy(group => group.Contains(own) ? 0 : 1)
                 .ThenBy(group => group[0].Category)
                 .ThenBy(group => group[0].DisplayName)
                 .ToList();
+        }
 
         // ObjectDB is recreated per world and other mods add items to it after it wakes, so rebuild
         // whenever it changes rather than once at startup
@@ -84,6 +107,7 @@ namespace EverythingsANail
                 s_db = null;
                 s_tools = new List<ToolInfo>();
                 s_byPrefab = new Dictionary<string, ToolInfo>();
+                s_ownOnly = new Dictionary<string, ToolInfo>();
                 return;
             }
             if (db == s_db && db.m_items.Count == s_itemCount) return;
@@ -102,6 +126,7 @@ namespace EverythingsANail
             }
             s_tools = tools;
             s_byPrefab = byPrefab;
+            s_ownOnly = new Dictionary<string, ToolInfo>();
         }
 
         private static ToolInfo Classify(GameObject prefab)
